@@ -22,6 +22,9 @@ from dataclasses import asdict, dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 from typing import Iterable
+import shutil
+import subprocess
+import xml.etree.ElementTree as ET
 
 from nubase_formats import (
     BUILTIN_SCHEMAS,
@@ -978,6 +981,110 @@ def write_svg(
         "svg_height": height,
     }
 
+def convert_svg(svg_path: Path):
+    pdf_path = svg_path.with_suffix(".pdf")
+    png_path = svg_path.with_name(f"{svg_path.stem}_preview.png")
+
+    print("\nProcessing vector image export...")
+
+    # 解析 SVG 实际宽高像素（用于精确匹配单页尺寸，防止分页）
+    try:
+        tree = ET.parse(svg_path)
+        root = tree.getroot()
+        width_str = root.attrib.get("width", "11400")
+        height_str = root.attrib.get("height", "7400")
+        width_px = float(re.sub(r"[^\d.]", "", width_str) or 11400)
+        height_px = float(re.sub(r"[^\d.]", "", height_str) or 7400)
+    except Exception:
+        width_px, height_px = 11400.0, 7400.0
+
+    # -------------------------------------------------------------
+    # 方案 1: Playwright (Chromium) - 带超时与挂起防护
+    # -------------------------------------------------------------
+    try:
+        from playwright.sync_api import sync_playwright
+
+        print("--> Attempting to render a single-page PDF/PND using Playwright (Please wait)...")
+        with sync_playwright() as p:
+            # 启动 headless 浏览器
+            browser = p.chromium.launch(headless=True)
+            page = browser.new_page()
+            
+            page.set_viewport_size({"width": int(width_px), "height": int(height_px)})
+            
+            # 使用 domcontentloaded 加载，避免无期限挂起，设置 45 秒超时
+            page.goto(
+                svg_path.resolve().as_uri(), 
+                wait_until="domcontentloaded", 
+                timeout=45000
+            )
+
+            # 1. 导出高分辨率 PNG
+            print("    Generating a PNG preview image...")
+            page.screenshot(
+                path=str(png_path.resolve()), 
+                full_page=True, 
+                timeout=45000
+            )
+
+            # 2. 导出 1:1 精确单页矢量 PDF (96 DPI 换算，0 边距)
+            print("    Generating a single-page PDF...")
+            page.pdf(
+                path=str(pdf_path.resolve()),
+                width=f"{width_px / 96.0}in",
+                height=f"{height_px / 96.0}in",
+                margin={"top": "0in", "right": "0in", "bottom": "0in", "left": "0in"},
+                print_background=True,
+                timeout=45000
+            )
+            browser.close()
+
+            print(f"Created {pdf_path.resolve()}")
+            print(f"Created {png_path.resolve()}")
+            return
+    except Exception as e:
+        print(f"Playwright export failed or timed out ({e}); try falling back to Inkscape...")
+
+    # -------------------------------------------------------------
+    # 方案 2: Inkscape (跨平台系统命令行工具)
+    # -------------------------------------------------------------
+    inkscape_candidates = [
+        shutil.which("inkscape"),
+        r"C:\Program Files\Inkscape\bin\inkscape.exe",
+        r"C:\Program Files (x86)\Inkscape\bin\inkscape.exe",
+        "/Applications/Inkscape.app/Contents/MacOS/inkscape",
+        "/usr/bin/inkscape",
+        "/usr/local/bin/inkscape"
+    ]
+    inkscape = next((c for c in inkscape_candidates if c and Path(c).is_file()), None)
+
+    if inkscape:
+        try:
+            print("--> Attempting to use Inkscape command-line...")
+            res_pdf = subprocess.run([
+                inkscape, str(svg_path.resolve()),
+                "--export-area-drawing",
+                f"--export-filename={pdf_path.resolve()}"
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+
+            res_png = subprocess.run([
+                inkscape, str(svg_path.resolve()),
+                f"--export-filename={png_path.resolve()}",
+                "-w", str(int(width_px))
+            ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=90)
+
+            if res_pdf.returncode == 0 and res_png.returncode == 0:
+                print(f"Created {pdf_path.resolve()}")
+                print(f"Created {png_path.resolve()}")
+                return
+        except Exception as e:
+            print(f"Inkscape failed or timed out: {e}")
+
+    # -------------------------------------------------------------
+    # 兜底提示
+    # -------------------------------------------------------------
+    print("No chromium with playwright or inkscape founded. Cannot generate PDF/PNG.")
+
 
 def write_csv(records: Iterable[Nuclide], output: Path) -> None:
     rows = list(records)
@@ -1002,7 +1109,6 @@ def write_csv(records: Iterable[Nuclide], output: Path) -> None:
                     "display_branches": " | ".join(branches),
                 }
             )
-
 
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(
@@ -1107,6 +1213,7 @@ def main(argv: list[str] | None = None) -> int:
         f"m/n isomers from {source} using {schema.label} ({schema.detected_by})"
     )
     print(f"Created {args.output.resolve()}")
+    convert_svg(args.output.resolve())
     if args.csv:
         print(f"Created {args.csv.resolve()}")
     if args.stats:

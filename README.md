@@ -5,6 +5,7 @@ The beta version of the program was developed by ZHANG Cheng (intern), a junior 
 ## Requirement
 
 - `Python 3`
+- [Inkscape](https://inkscape.org/) or [chromium](https://playwright.dev/python/docs/chrome-extensions).
 
 ## Usages
 
