@@ -1,11 +1,14 @@
 # plot-nuclide
 
-The beta version of the program was developed by ZHANG Cheng (intern), a junior majoring in Applied Physics at South China University of Technology, July, 2026.
+The beta version of the program was developed by ZHANG Cheng (intern), a junior majoring in Applied Physics at South China University of Technology, July, 2026. 
+This version use basic Python 3 library to generate SVG image of the Nuclide Chart based on NUBASE tables.
+
+The updated version add PDF/PNG of the Nuclide Chart via Inkscape or Playwright.
 
 ## Requirement
 
 - `Python 3`
-- [Inkscape](https://inkscape.org/) or [chromium](https://playwright.dev/python/docs/chrome-extensions).
+- [Inkscape](https://inkscape.org/) or [chromium](https://playwright.dev/python/docs/chrome-extensions)(Only for generating PDF/PNG)
 
 ## Usages
 
@@ -29,3 +32,6 @@ The beta version of the program was developed by ZHANG Cheng (intern), a junior 
 		--csv clean_display_data.csv `
 		--stats chart_stats.json
 ```
+
+## Cite
+Y.F. Luo, X.L. Yan, et al. NUCL PHYS PREV, 2023, 40(1):121-139. DOI:[10.11804/NuclPhysRev.40.2023018](10.11804/NuclPhysRev.40.2023018).
