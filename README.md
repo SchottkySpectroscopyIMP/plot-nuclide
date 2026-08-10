@@ -1,4 +1,4 @@
-# plot-nuclide
+# Nuclide Chart Generator
 
 The beta version of the program was developed by ZHANG Cheng (intern), a junior majoring in Applied Physics at South China University of Technology, July, 2026. 
 This version use basic Python 3 library to generate SVG image of the Nuclide Chart based on NUBASE tables.
