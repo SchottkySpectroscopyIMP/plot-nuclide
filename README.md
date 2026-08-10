@@ -34,4 +34,4 @@ The updated version add PDF/PNG of the Nuclide Chart via Inkscape or Playwright.
 ```
 
 ## Cite
-Y.F. Luo, X.L. Yan, et al. NUCL PHYS PREV, 2023, 40(1):121-139. DOI:[10.11804/NuclPhysRev.40.2023018](10.11804/NuclPhysRev.40.2023018).
+Y.F. Luo, X.L. Yan, et al. NUCL PHYS REV, 2023, 40(1):121-139. DOI:[10.11804/NuclPhysRev.40.2023018](10.11804/NuclPhysRev.40.2023018).
