@@ -106,8 +106,13 @@ class Nuclide:
 
     @property
     def discovered_without_measured_mass(self) -> bool:
-        return self.mass_estimated and bool(self.discovery_year)
-
+        if not self.mass_estimated:
+            return False
+        if self.discovery_year:
+            return True
+        return bool(
+            self.half_life_value_raw.strip() or self.half_life_uncertainty_raw.strip()
+        ) 
 
 def _xml(value: object) -> str:
     return html.escape(str(value), quote=True)
@@ -264,7 +269,7 @@ def read_nubase(
                 )
             cells[key] = record
     records = sorted(cells.values(), key=lambda item: (item.Z, item.N))
-    if len(records) < 3000:
+    if len(records) < 2500:
         raise ValueError(
             f"Only {len(records)} ground states were parsed; this does not look "
             "like a complete NUBASE fixed-width file."
@@ -914,7 +919,7 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument(
         "--nubase-version",
         default="auto",
-        help="Input layout: auto, 2003, 2012, 2016, or 2020.",
+        help="Input layout: auto, 1997, 2003, 2012, 2016, 2020 or 2026.",
     )
     result.add_argument(
         "--schema",

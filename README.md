@@ -12,6 +12,22 @@ The updated version add PDF/PNG of the Nuclide Chart via Inkscape or Playwright.
 
 ## Usages
 
+- `./`: direct CLI
+```powershell
+# 1. Generate a chart of nuclides 2026 including isomers
+python plot_chart.py 2026 with-isomer
+
+# 2. Generate a chart of nuclides 2026 without isomers
+python plot_chart.py 2026 without-isomer
+
+# 3. Support for shorthand notation (e.g., 97 / 20 / 26 and with / without)
+python plot_chart.py 97 with
+python plot_chart.py 20 without
+
+# 4. Pass additional parameters to the underlying script (e.g., do not generate CSV/JSON, adjust coordinate ranges, etc.)
+python plot_chart.py 2026 with-isomer --no-csv --no-stats --max-n 180
+```
+
 - `nubase-files`: storage nubase tables from [amdc](https://amdc.impcas.ac.cn/web/nubase_en.html). used for drawing the Nuclide Chart.
 - `without-isomer`: generate a Nuclide Chart with only the G.S. nuclides.
 

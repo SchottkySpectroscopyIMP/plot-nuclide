@@ -108,11 +108,29 @@ BUILTIN_SCHEMAS: dict[str, NubaseSchema] = {
     ),
 }
 
+BUILTIN_SCHEMAS["1997"] = NubaseSchema(
+    key="1997",
+    label="NUBASE1997",
+    fields=dict(BUILTIN_SCHEMAS["2003"].fields),
+    embedded_state_markers=True,
+)
+
+BUILTIN_SCHEMAS["2026"] = NubaseSchema(
+    key="2026",
+    label="NUBASE2026",
+    fields={
+        **BUILTIN_SCHEMAS["2020"].fields,
+        "discovery_year": None,
+    },
+)
+
 VERSION_ALIASES = {
+    "97": "1997",
     "03": "2003",
     "12": "2012",
     "16": "2016",
     "20": "2020",
+    "26": "2026",
     **{key: key for key in BUILTIN_SCHEMAS},
 }
 
@@ -500,6 +518,7 @@ def _schema_from_filename(path: Path) -> NubaseSchema | None:
         (r"nubtab12|nubase2012", "2012"),
         (r"nubtab16|nubase2016", "2016"),
         (r"mas20|nubase2020", "2020"),
+        (r"mas26|nubase2026", "2026"),
     )
     for pattern, key in patterns:
         if re.search(pattern, name):
@@ -562,7 +581,7 @@ def validate_schema(path: Path, schema: NubaseSchema) -> dict[str, object]:
     rows = data_lines(lines)
     ground_count = sum(state_code(schema, line) == "0" for line in rows)
     confidence = schema_score(schema, lines)
-    if len(rows) < 3000 or ground_count < 3000:
+    if len(rows) < 2500 or ground_count < 2500:
         raise ValueError(
             f"Only {len(rows)} data rows and {ground_count} ground states were found; "
             "this does not look like a complete NUBASE table."
