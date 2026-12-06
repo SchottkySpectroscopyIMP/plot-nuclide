@@ -110,9 +110,14 @@ class Nuclide:
             return False
         if self.discovery_year:
             return True
-        return bool(
-            self.half_life_value_raw.strip() or self.half_life_uncertainty_raw.strip()
-        ) 
+        #return bool(
+        #    self.half_life_value_raw.strip() or self.half_life_uncertainty_raw.strip()
+        #)
+        hl_val = self.half_life_value_raw.strip()
+        hl_unc = self.half_life_uncertainty_raw.strip()
+        has_measured_hl = bool(hl_val and not hl_val.endswith("#"))
+        has_hl_limit = bool(hl_unc and not hl_unc.endswith("#"))
+        return has_measured_hl or has_hl_limit
 
 def _xml(value: object) -> str:
     return html.escape(str(value), quote=True)
